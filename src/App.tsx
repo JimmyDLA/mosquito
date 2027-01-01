@@ -1,5 +1,7 @@
 import React from 'react';
 import { LanguageProvider, useLanguage } from './context/LanguageContext';
+import { SmoothScroll } from './components/SmoothScroll';
+import { Cursor } from './components/Cursor';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
 import { Kitchen } from './components/Kitchen';
@@ -11,10 +13,12 @@ import { Footer } from './components/Footer';
 const Page: React.FC = () => {
   const { language } = useLanguage();
   return (
-    <>
+    <SmoothScroll>
       <a className="skip-link" href="#main">
         {language === 'es' ? 'Saltar al contenido' : 'Skip to content'}
       </a>
+      <div className="grain" aria-hidden="true" />
+      <Cursor />
       <Header />
       <main id="main">
         <Hero />
@@ -24,7 +28,7 @@ const Page: React.FC = () => {
         <Visit />
       </main>
       <Footer />
-    </>
+    </SmoothScroll>
   );
 };
 

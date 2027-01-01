@@ -1,10 +1,17 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLanguage } from '../context/LanguageContext';
+import { asset } from '../lib/asset';
 import { venue } from '../data/venue';
+import { prefersReducedMotion } from '../lib/motion';
+
+gsap.registerPlugin(ScrollTrigger);
 
 export const Visit: React.FC = () => {
   const { language } = useLanguage();
   const es = language === 'es';
+  const rootRef = useRef<HTMLElement>(null);
   const [location, setLocation] = useState<'las-terrenas' | 'santiago'>('las-terrenas');
   const [date, setDate] = useState('');
   const [guests, setGuests] = useState('2');
@@ -13,66 +20,90 @@ export const Visit: React.FC = () => {
   const message = es
     ? `Hola El Mosquito Rooftop. Quiero reservar en ${location === 'santiago' ? 'Santiago' : 'Las Terrenas'}.${name ? ` Soy ${name}.` : ''}${date ? ` Fecha: ${date}.` : ''} Personas: ${guests}.`
     : `Hello El Mosquito Rooftop. I would like to reserve in ${location === 'santiago' ? 'Santiago' : 'Las Terrenas'}.${name ? ` My name is ${name}.` : ''}${date ? ` Date: ${date}.` : ''} Guests: ${guests}.`;
-
   const href = `${venue.whatsappHref}?text=${encodeURIComponent(message)}`;
 
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    if (!root || prefersReducedMotion()) return;
+    const ctx = gsap.context(() => {
+      gsap.from('.visit-line > span', {
+        yPercent: 110,
+        duration: 0.95,
+        ease: 'power3.out',
+        scrollTrigger: { trigger: root, start: 'top 70%' },
+      });
+      gsap.fromTo(
+        '.visit-photo img',
+        { yPercent: -6 },
+        {
+          yPercent: 4,
+          ease: 'none',
+          scrollTrigger: { trigger: root, start: 'top bottom', end: 'bottom top', scrub: true },
+        },
+      );
+    }, root);
+    return () => ctx.revert();
+  }, [language]);
+
   return (
-    <section id="visit" className="bg-wood px-4 py-16 text-plate sm:px-6 sm:py-24">
-      <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-2">
-        <div>
-          <h2 className="font-display text-4xl font-medium sm:text-5xl">
-            {es ? 'Dónde estamos' : 'Where to find us'}
-          </h2>
-          <div className="mt-8 grid gap-8">
-            {venue.locations.map((place) => (
-              <article key={place.id}>
-                <h3 className="font-brand text-2xl font-semibold">{es ? place.nameEs : place.name}</h3>
-                <p className="mt-2 whitespace-pre-line">
-                  {(es ? place.linesEs : place.lines).join('\n')}
-                </p>
-                <p className="mt-2 text-plate/85">{es ? place.hoursNoteEs : place.hoursNote}</p>
-                <a href={place.maps} className="mt-3 inline-block text-plate underline underline-offset-4">
-                  {es ? 'Abrir en mapas' : 'Open in maps'}
-                </a>
-              </article>
-            ))}
-          </div>
-          <p className="mt-8">
-            {es ? 'Teléfono y WhatsApp: ' : 'Phone and WhatsApp: '}
-            <a href={`tel:+${venue.whatsappTel}`} className="text-plate underline underline-offset-4">
-              {venue.whatsappDisplay}
-            </a>
-          </p>
+    <section id="visit" className="visit" ref={rootRef}>
+      <div className="visit-photo">
+        <img
+          src={asset('images/steak.webp')}
+          alt={es ? 'Filete a la parrilla sobre una mesa de madera' : 'Grilled steak on a wooden table'}
+          width={1024}
+          height={1280}
+          loading="lazy"
+        />
+      </div>
+      <div className="visit-panel">
+        <p className="rule-label">{es ? 'Una mesa esta noche' : 'A table tonight'}</p>
+        <h2>
+          <span className="visit-line">
+            <span>{es ? 'Te esperamos' : 'Come up'}</span>
+          </span>
+          <span className="visit-line">
+            <span>{es ? 'arriba' : 'and sit down'}</span>
+          </span>
+        </h2>
+        <p className="visit-lead">
+          {es
+            ? 'Escribe por WhatsApp y confirma la sede, la hora y cuántos vienen. El equipo responde por ese mismo chat.'
+            : 'Write on WhatsApp and confirm the location, the hour, and how many are coming. The team answers in that same chat.'}
+        </p>
+        <a href={href} className="btn btn-gold visit-cta">
+          <span>{es ? 'Reservar por WhatsApp' : 'Reserve on WhatsApp'}</span>
+          <span>{venue.whatsappDisplay}</span>
+        </a>
+
+        <div className="visit-places">
+          {venue.locations.map((place) => (
+            <article key={place.id}>
+              <h3>{es ? place.nameEs : place.name}</h3>
+              <p>{(es ? place.linesEs : place.lines).join(' · ')}</p>
+              <p>{es ? place.hoursNoteEs : place.hoursNote}</p>
+              <a href={place.maps}>{es ? 'Abrir en mapas' : 'Open in maps'}</a>
+            </article>
+          ))}
         </div>
 
         <form
-          className="bg-ink/25 p-5 sm:p-7"
+          className="visit-form"
           onSubmit={(event) => {
             event.preventDefault();
             window.open(href, '_blank', 'noopener,noreferrer');
           }}
         >
-          <h3 className="font-display text-3xl">{es ? 'Reservar' : 'Reserve'}</h3>
-          <p className="mt-2 text-plate/85">
-            {es
-              ? 'La reserva se confirma por WhatsApp.'
-              : 'Reservations are confirmed on WhatsApp.'}
+          <p className="visit-form-lead">
+            {es ? 'Si quieres, deja los datos y el chat se abre con ellos.' : 'If you like, add the details and the chat opens with them.'}
           </p>
-
-          <label className="mt-5 block">
-            <span className="mb-1 block text-sm">{es ? 'Nombre' : 'Name'}</span>
-            <input
-              className="w-full border border-plate/30 bg-ink/40 px-3 py-3 text-plate"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoComplete="name"
-            />
+          <label>
+            <span>{es ? 'Nombre' : 'Name'}</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
           </label>
-
-          <label className="mt-4 block">
-            <span className="mb-1 block text-sm">{es ? 'Sede' : 'Location'}</span>
+          <label>
+            <span>{es ? 'Sede' : 'Location'}</span>
             <select
-              className="w-full border border-plate/30 bg-ink/40 px-3 py-3 text-plate"
               value={location}
               onChange={(e) => setLocation(e.target.value as 'las-terrenas' | 'santiago')}
             >
@@ -80,32 +111,24 @@ export const Visit: React.FC = () => {
               <option value="santiago">Santiago</option>
             </select>
           </label>
-
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="block">
-              <span className="mb-1 block text-sm">{es ? 'Fecha' : 'Date'}</span>
-              <input
-                type="date"
-                className="w-full border border-plate/30 bg-ink/40 px-3 py-3 text-plate"
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
+          <div className="visit-form-row">
+            <label>
+              <span>{es ? 'Fecha' : 'Date'}</span>
+              <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
             </label>
-            <label className="block">
-              <span className="mb-1 block text-sm">{es ? 'Personas' : 'Guests'}</span>
+            <label>
+              <span>{es ? 'Personas' : 'Guests'}</span>
               <input
                 type="number"
                 min={1}
                 max={30}
-                className="w-full border border-plate/30 bg-ink/40 px-3 py-3 text-plate"
                 value={guests}
                 onChange={(e) => setGuests(e.target.value)}
               />
             </label>
           </div>
-
-          <button type="submit" className="mt-6 w-full bg-mosquito px-5 py-3.5 font-brand font-semibold text-ink">
-            {es ? 'Abrir WhatsApp con la reserva' : 'Open WhatsApp with this reservation'}
+          <button type="submit" className="btn btn-ghost">
+            {es ? 'Abrir WhatsApp con estos datos' : 'Open WhatsApp with these details'}
           </button>
         </form>
       </div>

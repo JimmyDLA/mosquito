@@ -1,37 +1,91 @@
-import React from 'react';
+import React, { useLayoutEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLanguage } from '../context/LanguageContext';
 import { asset } from '../lib/asset';
 import { gallery } from '../data/venue';
+import { prefersReducedMotion } from '../lib/motion';
+
+gsap.registerPlugin(ScrollTrigger);
 
 export const Gallery: React.FC = () => {
   const { language } = useLanguage();
   const es = language === 'es';
+  const rootRef = useRef<HTMLElement>(null);
+  const trackRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const track = trackRef.current;
+    if (!root || !track || prefersReducedMotion()) return;
+
+    const mm = gsap.matchMedia();
+    mm.add('(min-width: 900px)', () => {
+      const distance = () => Math.max(0, track.scrollWidth - window.innerWidth + 64);
+      const tween = gsap.to(track, {
+        x: () => -distance(),
+        ease: 'none',
+        scrollTrigger: {
+          trigger: root,
+          start: 'top top',
+          end: () => `+=${distance()}`,
+          pin: true,
+          scrub: 0.7,
+          anticipatePin: 1,
+          invalidateOnRefresh: true,
+          onUpdate: (self) => {
+            if (barRef.current) barRef.current.style.transform = `scaleX(${self.progress})`;
+          },
+        },
+      });
+      return () => {
+        tween.scrollTrigger?.kill();
+        tween.kill();
+      };
+    });
+
+    gsap.from('.gallery-line > span', {
+      yPercent: 110,
+      duration: 0.95,
+      ease: 'power3.out',
+      scrollTrigger: { trigger: root, start: 'top 75%' },
+    });
+
+    return () => mm.revert();
+  }, [language]);
 
   return (
-    <section id="gallery" className="bg-lace px-4 py-16 sm:px-6 sm:py-20">
-      <div className="mx-auto max-w-6xl">
-        <h2 className="font-display text-4xl font-medium text-plate">
-          {es ? 'Lo que sale de la cocina' : 'What leaves the kitchen'}
+    <section id="gallery" className="gallery" ref={rootRef}>
+      <div className="gallery-head">
+        <p className="rule-label">{es ? 'La mesa' : 'The table'}</p>
+        <h2>
+          <span className="gallery-line">
+            <span>{es ? 'Lo que sale de la cocina' : 'What leaves the kitchen'}</span>
+          </span>
         </h2>
-        <p className="mt-3 max-w-measure text-plate/80">
-          {es
-            ? 'Fotografías del propio restaurante: madera, encaje negro y platos para el centro de la mesa.'
-            : 'Photographs from the restaurant itself: wood, black lace, and plates meant for the middle of the table.'}
-        </p>
-        <ul className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
-          {gallery.map((item, index) => (
-            <li key={item.src} className={index === 0 ? 'col-span-2 row-span-2' : ''}>
-              <img
-                src={asset(item.src)}
-                alt={es ? item.altEs : item.alt}
-                width={800}
-                height={1000}
-                loading={index < 2 ? 'eager' : 'lazy'}
-                className="h-full w-full object-cover"
-              />
-            </li>
-          ))}
-        </ul>
+        <p className="gallery-hint">{es ? 'Desliza la mesa' : 'Move along the table'}</p>
+        <span className="gallery-progress" aria-hidden="true">
+          <span ref={barRef} />
+        </span>
+      </div>
+      <div className="gallery-track" ref={trackRef}>
+        {gallery.map((item, index) => (
+          <figure
+            key={item.src}
+            className={`gallery-card ${item.src.includes('spread') ? 'is-wide' : ''} ${index % 3 === 1 ? 'is-tall' : ''}`}
+            data-cursor="hot"
+          >
+            <img
+              src={asset(item.src)}
+              alt={es ? item.altEs : item.alt}
+              width={800}
+              height={1000}
+              loading={index < 3 ? 'eager' : 'lazy'}
+            />
+            <figcaption>{String(index + 1).padStart(2, '0')}</figcaption>
+          </figure>
+        ))}
       </div>
     </section>
   );
