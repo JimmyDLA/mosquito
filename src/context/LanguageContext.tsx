@@ -1,21 +1,18 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { Language } from '../types';
-import { translations } from '../data/translations';
+import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
+
+export type Language = 'en' | 'es';
 
 interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
-  toggleLanguage: () => void;
-  t: typeof translations.en;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  // Default to Spanish (primary language in Dominican Republic) with option to switch to English
   const [language, setLanguageState] = useState<Language>(() => {
     const saved = localStorage.getItem('mosquito_lang');
-    return (saved === 'en' || saved === 'es') ? saved : 'es';
+    return saved === 'en' || saved === 'es' ? saved : 'es';
   });
 
   const setLanguage = (lang: Language) => {
@@ -23,23 +20,12 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
     localStorage.setItem('mosquito_lang', lang);
   };
 
-  const toggleLanguage = () => {
-    setLanguage(language === 'es' ? 'en' : 'es');
-  };
-
   useEffect(() => {
     document.documentElement.lang = language;
   }, [language]);
 
-  const value = {
-    language,
-    setLanguage,
-    toggleLanguage,
-    t: translations[language],
-  };
-
   return (
-    <LanguageContext.Provider value={value}>
+    <LanguageContext.Provider value={{ language, setLanguage }}>
       {children}
     </LanguageContext.Provider>
   );
